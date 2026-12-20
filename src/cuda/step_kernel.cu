@@ -194,14 +194,19 @@ __device__ void StepCarDevice(
         contact_normals, basis,
         vel, omega, dt,
         total_force,
-        car_cfg
+        car_cfg,
+        mut_cfg.gravity.z,
+        mut_cfg.car_mass
     );
 
     // 6. Air control vs flipping reset
     float fwd_speed = vel.dot(basis.forward);
     if (num_wheels_contact < 3) {
         bool allow_air_torque = (num_wheels_contact == 0);
-        update_car_air_control(car_idx, car_state, ctrl, basis, dt, omega, total_torque_omega, total_force, allow_air_torque);
+        update_car_air_control(
+            car_idx, car_state, ctrl, basis, dt, omega,
+            total_torque_omega, total_force, allow_air_torque, mut_cfg.car_mass
+        );
     } else {
         car_state.is_flipping[car_idx] = 0;
     }
@@ -210,13 +215,19 @@ __device__ void StepCarDevice(
     update_car_auto_flip(car_idx, car_state, ctrl, basis, dt, vel, omega);
 
     // 8. Jump, double jump, flip/dodge
-    update_car_jump(car_idx, car_state, ctrl, is_on_ground, basis, fwd_speed, dt, vel, total_force);
+    update_car_jump(
+        car_idx, car_state, ctrl, is_on_ground, basis, fwd_speed, dt, vel, total_force,
+        mut_cfg.jump_accel, mut_cfg.jump_immediate_force,
+        mut_cfg.unlimited_flips, mut_cfg.unlimited_double_jumps,
+        mut_cfg.car_mass
+    );
 
     // 9. Surface alignment (auto-roll) matching Car.cpp:135
     if (ctrl.throttle != 0.0f && ((num_wheels_contact > 0 && num_wheels_contact < 4) || car_state.world_contact_has_contact[car_idx])) {
         update_car_auto_roll(
             car_idx, car_state, num_wheels_contact, wheels_contact,
-            contact_normals, basis, dt, total_force, total_torque_omega
+            contact_normals, basis, dt, total_force, total_torque_omega,
+            mut_cfg.car_mass
         );
     }
     car_state.world_contact_has_contact[car_idx] = 0;
@@ -236,7 +247,13 @@ __device__ void StepCarDevice(
     vel = vel_bt * 50.0f;
 
     // 11. Boost update matching Car.cpp:143
-    update_car_boost(car_idx, car_state, ctrl, is_on_ground, basis, dt, total_force);
+    update_car_boost(
+        car_idx, car_state, ctrl, is_on_ground, basis, dt, total_force,
+        mut_cfg.boost_accel_ground, mut_cfg.boost_accel_air,
+        mut_cfg.boost_used_per_second,
+        mut_cfg.recharge_boost_enabled, mut_cfg.recharge_boost_per_sec, mut_cfg.recharge_boost_delay,
+        mut_cfg.car_mass
+    );
 
     // 12. Gravity (R6)
     total_force = total_force + mut_cfg.gravity * mut_cfg.car_mass;
@@ -253,7 +270,8 @@ __device__ void StepCarDevice(
     resolve_chassis_arena_collision(
         car_idx, car_state, pos, vel, omega, basis, dt,
         car_cfg.hitbox_pos_offset, car_cfg.get_hitbox_half(),
-        mut_cfg.car_mass, car_cfg.calculate_inv_inertia_bt(mut_cfg.car_mass)
+        mut_cfg.car_mass, car_cfg.calculate_inv_inertia_bt(mut_cfg.car_mass),
+        mut_cfg.car_world_restitution, mut_cfg.car_world_friction
     );
     pos_bt = pos * 0.02f;
 
@@ -442,7 +460,8 @@ __global__ void StepSimulationKernel(
             static_cast<int>(mut_cfg.demo_mode),
             mut_cfg.enable_team_demos,
             mut_cfg.bump_force_scale,
-            mut_cfg.respawn_delay
+            mut_cfg.respawn_delay,
+            mut_cfg.bump_cooldown_time
         );
     }
 

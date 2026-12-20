@@ -465,7 +465,9 @@ __device__ __forceinline__ void resolve_chassis_arena_collision(
     const Vec3& hitbox_offset = get_octane_hitbox_offset(),
     const Vec3& hitbox_half = get_octane_hitbox_half(),
     float car_mass = CAR_MASS,
-    const Vec3& inv_inertia_bt = Vec3(1.0f / 54.0f, 1.0f / 96.0f, 1.0f / 132.0f))
+    const Vec3& inv_inertia_bt = Vec3(1.0f / 54.0f, 1.0f / 96.0f, 1.0f / 132.0f),
+    float car_world_restitution = 0.3f,
+    float car_world_friction = 0.3f)
 {
     bool has_contact = false;
     Vec3 sum_normal(0.0f, 0.0f, 0.0f);
@@ -526,7 +528,7 @@ __device__ __forceinline__ void resolve_chassis_arena_collision(
 
             if (rel_vel < 0.0f || penetration_bt > 0.0f) {
                 float pos_error = (0.2f * penetration_bt) / dt;
-                float vel_error = -(1.0f + 0.3f) * rel_vel; // CARWORLD_COLLISION_RESTITUTION = 0.3f
+                float vel_error = -(1.0f + car_world_restitution) * rel_vel; // CARWORLD_COLLISION_RESTITUTION = 0.3f
 
                 Vec3 c0 = rel_pos_bt.cross(normal);
                 Vec3 c0_loc = basis.transpose() * c0;
@@ -542,7 +544,7 @@ __device__ __forceinline__ void resolve_chassis_arena_collision(
                 float tangent_speed = tangent_vel.length();
                 if (tangent_speed > 1e-4f && normal_impulse_bt > 0.0f) {
                     Vec3 tangent_dir = tangent_vel * (1.0f / tangent_speed);
-                    float friction_impulse_bt = fminf(tangent_speed * car_mass, normal_impulse_bt * 0.3f);
+                    float friction_impulse_bt = fminf(tangent_speed * car_mass, normal_impulse_bt * car_world_friction);
                     imp_bt = imp_bt - tangent_dir * friction_impulse_bt;
                 }
 

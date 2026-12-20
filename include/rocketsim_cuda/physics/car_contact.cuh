@@ -919,7 +919,8 @@ __device__ inline bool resolve_car_pair_collision_device(
     int demo_mode = 0,
     bool enable_team_demos = false,
     float bump_force_scale = 1.0f,
-    float respawn_delay = DEMO_RESPAWN_TIME)
+    float respawn_delay = DEMO_RESPAWN_TIME,
+    float bump_cooldown_time = BUMP_COOLDOWN_TIME)
 {
     // Ignore if either car is demolished (Arena.cpp:341)
     if (car_state.is_demoed && (car_state.is_demoed[car_idx_a] || car_state.is_demoed[car_idx_b])) {
@@ -1006,11 +1007,11 @@ __device__ inline bool resolve_car_pair_collision_device(
         if (car_state.is_supersonic) car_state.is_supersonic[car_idx_b] = 0;
         if (car_state.supersonic_time) car_state.supersonic_time[car_idx_b] = 0.0f;
         if (car_state.car_contact_other_car_id) car_state.car_contact_other_car_id[car_idx_a] = (int32_t)car_idx_b;
-        if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_a] = BUMP_COOLDOWN_TIME;
+        if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_a] = bump_cooldown_time;
     } else if (bump_a_to_b.type == CarBumpType::BUMP) {
         bump_impulse_b = bump_a_to_b.impulse;
         if (car_state.car_contact_other_car_id) car_state.car_contact_other_car_id[car_idx_a] = (int32_t)car_idx_b;
-        if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_a] = BUMP_COOLDOWN_TIME;
+        if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_a] = bump_cooldown_time;
     }
 
     // Apply Bump B -> A (only if Car B was not demolished first)
@@ -1022,11 +1023,11 @@ __device__ inline bool resolve_car_pair_collision_device(
             if (car_state.is_supersonic) car_state.is_supersonic[car_idx_a] = 0;
             if (car_state.supersonic_time) car_state.supersonic_time[car_idx_a] = 0.0f;
             if (car_state.car_contact_other_car_id) car_state.car_contact_other_car_id[car_idx_b] = (int32_t)car_idx_a;
-            if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_b] = BUMP_COOLDOWN_TIME;
+            if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_b] = bump_cooldown_time;
         } else if (bump_b_to_a.type == CarBumpType::BUMP) {
             bump_impulse_a = bump_b_to_a.impulse;
             if (car_state.car_contact_other_car_id) car_state.car_contact_other_car_id[car_idx_b] = (int32_t)car_idx_a;
-            if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_b] = BUMP_COOLDOWN_TIME;
+            if (car_state.car_contact_cooldown_timer) car_state.car_contact_cooldown_timer[car_idx_b] = bump_cooldown_time;
         }
     }
 
@@ -1108,7 +1109,8 @@ __device__ inline void resolve_all_car_car_collisions(
     int demo_mode = 0,
     bool enable_team_demos = false,
     float bump_force_scale = 1.0f,
-    float respawn_delay = DEMO_RESPAWN_TIME)
+    float respawn_delay = DEMO_RESPAWN_TIME,
+    float bump_cooldown_time = BUMP_COOLDOWN_TIME)
 {
     if (cars_per_env <= 1) return;
 
@@ -1122,7 +1124,7 @@ __device__ inline void resolve_all_car_car_collisions(
                 car_idx_a, car_idx_b,
                 car_state, dt,
                 demo_mode, enable_team_demos, bump_force_scale,
-                respawn_delay
+                respawn_delay, bump_cooldown_time
             );
         }
     }

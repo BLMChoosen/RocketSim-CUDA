@@ -120,7 +120,14 @@ __device__ __forceinline__ void update_car_boost(
     bool is_on_ground,
     const Mat3& basis,
     float dt,
-    Vec3& total_force)
+    Vec3& total_force,
+    float boost_accel_ground = BOOST_ACCEL_GROUND,
+    float boost_accel_air = BOOST_ACCEL_AIR,
+    float boost_used_per_second = BOOST_CONSUMPTION_RATE,
+    bool recharge_boost_enabled = false,
+    float recharge_boost_per_sec = 10.0f,
+    float recharge_boost_delay = 0.25f,
+    float car_mass = CAR_MASS)
 {
     float boost = car_state.boost[car_idx];
     bool is_boosting = (car_state.is_boosting[car_idx] != 0);
@@ -138,13 +145,17 @@ __device__ __forceinline__ void update_car_boost(
 
     if (is_boosting) {
         boosting_time += dt;
-        boost = fmaxf(0.0f, boost - (100.0f / 3.0f) * dt);
-        float boost_accel = is_on_ground ? BOOST_ACCEL_GROUND : BOOST_ACCEL_AIR;
-        total_force = total_force + basis.forward * (boost_accel * CAR_MASS);
+        boost = fmaxf(0.0f, boost - boost_used_per_second * dt);
+        float boost_accel = is_on_ground ? boost_accel_ground : boost_accel_air;
+        total_force = total_force + basis.forward * (boost_accel * car_mass);
         car_state.time_since_boosted[car_idx] = 0.0f;
     } else {
         boosting_time = 0.0f;
-        car_state.time_since_boosted[car_idx] += dt;
+        float time_since_boosted = car_state.time_since_boosted[car_idx] + dt;
+        car_state.time_since_boosted[car_idx] = time_since_boosted;
+        if (recharge_boost_enabled && time_since_boosted >= recharge_boost_delay) {
+            boost = fminf(BOOST_MAX, boost + recharge_boost_per_sec * dt);
+        }
     }
 
     car_state.boost[car_idx] = boost;
@@ -167,7 +178,9 @@ __device__ __forceinline__ void update_car_wheel_dynamics(
     const Vec3& omega,
     float dt,
     Vec3& total_force,
-    const CarConfig& car_cfg = CAR_CONFIG_OCTANE)
+    const CarConfig& car_cfg = CAR_CONFIG_OCTANE,
+    float gravity_z = GRAVITY_Z,
+    float car_mass = CAR_MASS)
 {
     float fwd_speed = vel.dot(basis.forward);
     float abs_fwd_speed = fabsf(fwd_speed);
@@ -287,7 +300,7 @@ __device__ __forceinline__ void update_car_wheel_dynamics(
         Vec3 upwards_dir = (sum_normals.length_sq() > 1e-6f) ? sum_normals.normalized() : basis.up;
         bool full_stick = (real_throttle != 0.0f) || (abs_fwd_speed > 25.0f);
         float sticky_scale = (car_cfg.three_wheels ? 0.0f : 0.5f) + (full_stick ? (1.0f - fabsf(upwards_dir.z)) : 0.0f);
-        total_force = total_force + upwards_dir * (sticky_scale * GRAVITY_Z * CAR_MASS);
+        total_force = total_force + upwards_dir * (sticky_scale * gravity_z * car_mass);
     }
 }
 
@@ -303,7 +316,12 @@ __device__ __forceinline__ void update_car_jump(
     float forward_speed,
     float dt,
     Vec3& vel,
-    Vec3& total_force)
+    Vec3& total_force,
+    float jump_accel_cfg = JUMP_ACCEL,
+    float jump_immediate_force = JUMP_IMMEDIATE_FORCE,
+    bool unlimited_flips = false,
+    bool unlimited_double_jumps = false,
+    float car_mass = CAR_MASS)
 {
     bool jump_pressed = controls.jump && !(car_state.last_controls_jump[car_idx]);
     uint8_t has_jumped = car_state.has_jumped[car_idx];
@@ -330,16 +348,16 @@ __device__ __forceinline__ void update_car_jump(
         // Start jumping: instant impulse along chassis Up vector
         is_jumping = 1;
         jump_time = 0.0f;
-        vel = vel + basis.up * JUMP_IMMEDIATE_FORCE;
+        vel = vel + basis.up * jump_immediate_force;
     }
 
     if (is_jumping) {
         has_jumped = 1;
-        float jump_accel = JUMP_ACCEL;
+        float jump_accel = jump_accel_cfg;
         if (jump_time < JUMP_MIN_TIME) {
             jump_accel *= 0.62f;
         }
-        total_force = total_force + basis.up * (jump_accel * CAR_MASS);
+        total_force = total_force + basis.up * (jump_accel * car_mass);
     }
 
     if (is_jumping || has_jumped) {
@@ -372,11 +390,16 @@ __device__ __forceinline__ void update_car_jump(
             air_time_since_jump = 0.0f;
         }
 
-        if (jump_pressed && air_time_since_jump < DOUBLEJUMP_MAX_DELAY) {
+        if (jump_pressed && (air_time_since_jump < DOUBLEJUMP_MAX_DELAY || unlimited_flips || unlimited_double_jumps)) {
             float input_mag = fabsf(controls.yaw) + fabsf(controls.pitch) + fabsf(controls.roll);
             bool is_flip_input = (input_mag >= 0.5f);
 
             bool can_use = (!has_double_jumped && !has_flipped);
+            if (is_flip_input && unlimited_flips) {
+                can_use = true;
+            } else if (!is_flip_input && unlimited_double_jumps) {
+                can_use = true;
+            }
             if (car_state.is_auto_flipping[car_idx]) {
                 can_use = false;
             }
@@ -428,7 +451,7 @@ __device__ __forceinline__ void update_car_jump(
                         vel = vel + delta_vel;
                     }
                 } else {
-                    vel = vel + basis.up * JUMP_IMMEDIATE_FORCE;
+                    vel = vel + basis.up * jump_immediate_force;
                     has_double_jumped = 1;
                 }
             }
@@ -466,11 +489,12 @@ __device__ __forceinline__ void update_car_air_control(
     const Vec3& omega,
     Vec3& total_torque_omega,
     Vec3& total_force,
-    bool allow_air_torque = true)
+    bool allow_air_torque = true,
+    float car_mass = CAR_MASS)
 {
     // Air throttle
     if (controls.throttle != 0.0f) {
-        total_force = total_force + basis.forward * (controls.throttle * THROTTLE_AIR_ACCEL * CAR_MASS);
+        total_force = total_force + basis.forward * (controls.throttle * THROTTLE_AIR_ACCEL * car_mass);
     }
 
     Vec3 dir_pitch = basis.right * -1.0f;
@@ -612,7 +636,8 @@ __device__ __forceinline__ void update_car_auto_roll(
     const Mat3& basis,
     float dt,
     Vec3& total_force,
-    Vec3& total_torque_omega)
+    Vec3& total_torque_omega,
+    float car_mass = CAR_MASS)
 {
     Vec3 ground_up_dir;
     if (num_wheels_in_contact > 0) {
@@ -653,7 +678,7 @@ __device__ __forceinline__ void update_car_auto_roll(
     Vec3 torque_right   = torque_dir_right * right_torque_factor;
     Vec3 torque_forward = torque_dir_forward * forward_torque_factor;
 
-    total_force = total_force + ground_down_dir * (CAR_AUTOROLL_FORCE * CAR_MASS);
+    total_force = total_force + ground_down_dir * (CAR_AUTOROLL_FORCE * car_mass);
     total_torque_omega = total_torque_omega + (torque_forward + torque_right) * CAR_AUTOROLL_TORQUE;
 }
 
