@@ -41,38 +41,40 @@ endif()
 find_package(CUDAToolkit REQUIRED)
 
 # -----------------------------------------------------------------------------
-# Target 1: rocketsim_cpu (Ground Truth Oracle Library)
+# Target 1: rocketsim_cpu (Ground Truth Oracle Library — only needed for tests/benchmarks)
 # -----------------------------------------------------------------------------
-set(ROCKETSIM_CPU_SOURCES
-    src/BulletLink.cpp
-    src/CollisionMeshFile/CollisionMeshFile.cpp
-    src/Math/Math.cpp
-    src/Math/MathTypes/MathTypes.cpp
-    src/RocketSim.cpp
-    src/Sim/Arena/Arena.cpp
-    src/Sim/Arena/ArenaConfig/ArenaConfig.cpp
-    src/Sim/Arena/DropshotTiles/DropshotTiles.cpp
-    src/Sim/Ball/Ball.cpp
-    src/Sim/BallHitInfo/BallHitInfo.cpp
-    src/Sim/BallPredTracker/BallPredTracker.cpp
-    src/Sim/BoostPad/BoostPad.cpp
-    src/Sim/BoostPad/BoostPadGrid/BoostPadGrid.cpp
-    src/Sim/Car/Car.cpp
-    src/Sim/Car/CarConfig/CarConfig.cpp
-    src/Sim/GameEventTracker/GameEventTracker.cpp
-    src/Sim/MutatorConfig/MutatorConfig.cpp
-    src/Sim/PhysState/PhysState.cpp
-    src/Sim/btVehicleRL/btVehicleRL.cpp
-)
-file(GLOB_RECURSE BULLET3_SOURCES "libsrc/bullet3-3.24/*.cpp")
+if(ROCKETSIM_BUILD_TESTS)
+    set(ROCKETSIM_CPU_SOURCES
+        src/BulletLink.cpp
+        src/CollisionMeshFile/CollisionMeshFile.cpp
+        src/Math/Math.cpp
+        src/Math/MathTypes/MathTypes.cpp
+        src/RocketSim.cpp
+        src/Sim/Arena/Arena.cpp
+        src/Sim/Arena/ArenaConfig/ArenaConfig.cpp
+        src/Sim/Arena/DropshotTiles/DropshotTiles.cpp
+        src/Sim/Ball/Ball.cpp
+        src/Sim/BallHitInfo/BallHitInfo.cpp
+        src/Sim/BallPredTracker/BallPredTracker.cpp
+        src/Sim/BoostPad/BoostPad.cpp
+        src/Sim/BoostPad/BoostPadGrid/BoostPadGrid.cpp
+        src/Sim/Car/Car.cpp
+        src/Sim/Car/CarConfig/CarConfig.cpp
+        src/Sim/GameEventTracker/GameEventTracker.cpp
+        src/Sim/MutatorConfig/MutatorConfig.cpp
+        src/Sim/PhysState/PhysState.cpp
+        src/Sim/btVehicleRL/btVehicleRL.cpp
+    )
+    file(GLOB_RECURSE BULLET3_SOURCES "libsrc/bullet3-3.24/*.cpp")
 
-add_library(rocketsim_cpu STATIC ${ROCKETSIM_CPU_SOURCES} ${BULLET3_SOURCES})
-add_library(RocketSim::CPU ALIAS rocketsim_cpu)
+    add_library(rocketsim_cpu STATIC ${ROCKETSIM_CPU_SOURCES} ${BULLET3_SOURCES})
+    add_library(RocketSim::CPU ALIAS rocketsim_cpu)
 
-target_include_directories(rocketsim_cpu PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/libsrc/bullet3-3.24>
-)
+    target_include_directories(rocketsim_cpu PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/libsrc/bullet3-3.24>
+    )
+endif()
 
 # -----------------------------------------------------------------------------
 # Target 2: rocketsim_cuda_core (GPU Physics & SoA Memory Engine)
