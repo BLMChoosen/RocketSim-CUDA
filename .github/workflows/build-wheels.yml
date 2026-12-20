@@ -1,0 +1,91 @@
+name: Build Wheels
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-wheels:
+    name: Build wheel (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install CUDA Toolkit 12.8
+        uses: Jimver/cuda-toolkit@v0.2.21
+        with:
+          cuda: "12.8.0"
+          method: "local"
+
+      - name: Install build dependencies
+        run: python -m pip install --upgrade pip scikit-build-core nanobind cmake ninja
+
+      - name: Build wheel
+        env:
+          CUDAARCHS: "75;80;86;89;90;120"
+        run: pip wheel . --no-deps --no-build-isolation --wheel-dir dist/
+
+      - name: Verify wheel contents
+        shell: bash
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          wheels = glob.glob("dist/rocketsim_cuda-*.whl")
+          assert wheels, "No wheel found in dist/"
+          with zipfile.ZipFile(wheels[0]) as z:
+              names = z.namelist()
+              print("\n".join(names))
+              assert any(
+                  n.startswith("rocketsim_cuda/_rocketsim_cuda") and n.endswith((".so", ".pyd"))
+                  for n in names
+              ), "Missing native extension!"
+              for req in [
+                  "rocketsim_cuda/__init__.py",
+                  "rocketsim_cuda/gym_env.py",
+                  "rocketsim_cuda/envs/__init__.py",
+                  "rocketsim_cuda/envs/batched_env.py",
+              ]:
+                  assert req in names, f"Missing {req}!"
+          print("Wheel contents verified:", wheels[0])
+          PY
+
+      - name: Upload wheel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: dist/rocketsim_cuda-*.whl
+          if-no-files-found: error
+
+  publish-release:
+    name: Attach wheels to GitHub Release
+    needs: build-wheels
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all wheel artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/
+          merge-multiple: true
+
+      - name: Upload wheels to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/rocketsim_cuda-*.whl

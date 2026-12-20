@@ -130,7 +130,7 @@ No Host PCIe Traffic (0 bytes transferred during step loop)
 
 ```python
 import torch
-from src.bindings.gym_env import RocketSimBatchedEnv
+from rocketsim_cuda import RocketSimBatchedEnv
 
 # 1. Initialize 16,384 environments concurrently on GPU (2v2 mode: 4 cars per arena)
 env = RocketSimBatchedEnv(
@@ -188,19 +188,30 @@ RocketSim-CUDA is continuously validated against the original **RocketSim CPU** 
 
 ## Installation & Building
 
+### Install via `pip` (Recommended)
+```bash
+# Install from source (requires CUDA Toolkit 12.0+, CMake >= 3.24, Ninja, C++20 compiler)
+pip install .
+
+# Or editable install for development
+pip install --no-build-isolation -e .
+```
+
+Pre-compiled wheels (`.whl`) for Linux and Windows (CUDA 12.8, Python 3.10–3.13) are built via GitHub Actions and attached to [GitHub Releases](https://github.com/BLMChoosen/RocketSim-CUDA/releases).
+
 ### Prerequisites
-* **NVIDIA GPU:** Compute Capability $\ge 7.5$ (Turing, Ampere, Ada Lovelace, Blackwell).
-* **CUDA Toolkit:** Version 12.0 or higher.
+* **NVIDIA GPU:** Compute Capability $\ge 7.5$ (Turing, Ampere, Ada Lovelace, Hopper, Blackwell).
+* **CUDA Toolkit:** Version 12.0 or higher (12.8+ required for `sm_120` / Blackwell).
 * **Compiler:** C++20 compliant compiler (MSVC 2022 v17.4+, GCC 11+, or Clang 14+).
 * **Build System:** CMake $\ge 3.24$ and **Ninja**.
-* **Python:** Python 3.9 through 3.14 with `nanobind`.
+* **Python:** Python 3.9+ with `nanobind`.
 
-### Build Native C++/CUDA Targets
+### Build Native C++/CUDA Targets (Development / Tests)
 ```bash
 # Configure with Release optimization
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
-# Build all binaries
+# Build all binaries (tests, differential harness, benchmarks, and Python module)
 cmake --build build --config Release -j
 ```
 

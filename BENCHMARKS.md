@@ -30,7 +30,7 @@ Simulating complete physics (Car dynamics, 4-wheel raycast suspension, Bilateral
 
 ## 2. Key Observations & Invariants
 
-1. **Batch Step Latency:** Batch step latency for 32,768 environments at 120 Hz is **0.0873 ms** (1v0) and **0.1260 ms** (1v1), strictly exceeding the GEMINI.md target of $< 0.15$ ms.
+1. **Batch Step Latency:** Batch step latency for 32,768 environments at 120 Hz is **0.0873 ms** (1v0) and **0.1260 ms** (1v1), meeting the sub-0.15 ms target (see [docs/PARITY_REPORT.md](docs/PARITY_REPORT.md)).
 2. **Zero-Copy Memory Pipeline:** Observations, actions, rewards, and terminations live entirely on GPU. No host-to-device memory copies (`cudaMemcpy` = 0) in the simulation loop.
 3. **Zero VRAM Leakage:** Continuously verified across 100,000 steps with $\Delta\text{VRAM} = 0$ bytes.
 4. **Agent Scale:** Reaches up to **534 Million Car-SPS in 1v1** and **354 Million Car-SPS in 3v3**, providing unprecedented sample throughput for massive reinforcement learning rollouts.
