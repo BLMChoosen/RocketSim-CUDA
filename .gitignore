@@ -1,57 +1,89 @@
-# CMake
+# Build directories & CMake
+build/
+out/
+x86/
+x64/
+Release/
+Debug/
+_deps/
+RocketSim.Dir/
 CMakeLists.txt.user
 CMakeCache.txt
-CMakeFiles
-CMakeScripts
-Testing
+CMakeFiles/
+CMakeScripts/
+CMakeSettings.json
+Testing/
 Makefile
 cmake_install.cmake
 install_manifest.txt
 compile_commands.json
 CTestTestfile.cmake
-_deps
 
 # Ninja
 .ninja*
 build.ninja
 
-# Build-related
-RocketSim.Dir/
-build/
-x86/
-x64/
-Release/
-Debug
-out/
+# Compiled binaries, libraries & debug symbols
 *.obj
+*.o
+*.a
+*.so
+*.dylib
+*.dll
 *.lib
+*.exp
 *.exe
 *.pdb
 *.ilk
 *.tmp
 *.pyd
+*.egg-info/
 *.whl
+dist/
 
-# Arena collision mesh files
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+
+# Arena collision meshes & binary test/replay data
 *.cmf
-
-# Raw binary files
 *.bin
 *.rsgold
 
-# Visual Studio (not using anything VS-related)
+# Profiling outputs (Nsight)
+*.nsys-rep
+*.ncu-rep
+*.sqlite
+
+# Logs & temporary files
+logs/
+*.log
+___*
+
+# IDEs & OS
 .vs/
+.vscode/
+.idea/
 *.vcxproj
+*.vcxproj.filters
 *.sln
 *.filters
 *.user
-CMakeSettings.json
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# Anything starting with three underscores
-___*
-
-# Agent teamwork orchestration scratchpads
+# Local AI/agent files
 .agents/
+.claude/
+.gemini/
 ORIGINAL_REQUEST.md
-*.pyc
-__pycache__/
+AGENTS.md
+GEMINI.md
+CLAUDE.md

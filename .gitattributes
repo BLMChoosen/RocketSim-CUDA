@@ -1,2 +1,48 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Auto-detect text files and normalize line endings to LF in the repository
+* text=auto eol=lf
+
+# C / C++ / CUDA source & headers
+*.c    text eol=lf
+*.cpp  text eol=lf
+*.cc   text eol=lf
+*.h    text eol=lf
+*.hpp  text eol=lf
+*.cu   text eol=lf
+*.cuh  text eol=lf
+
+# Build & config files
+CMakeLists.txt text eol=lf
+*.cmake        text eol=lf
+*.toml         text eol=lf
+*.json         text eol=lf
+*.yaml         text eol=lf
+*.yml          text eol=lf
+*.md           text eol=lf
+*.txt          text eol=lf
+
+# Python & Shell scripts
+*.py   text eol=lf
+*.sh   text eol=lf
+
+# Windows scripts keep CRLF
+*.ps1  text eol=crlf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Binary files
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.webp   binary
+*.pdf    binary
+*.bin    binary
+*.cmf    binary
+*.rsgold binary
+*.whl    binary
+*.pyd    binary
+*.so     binary
+*.dll    binary
+*.lib    binary
+*.exe    binary
