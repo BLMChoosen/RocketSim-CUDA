@@ -508,7 +508,7 @@ inline void release_indices_buffer(IndicesBufferInfo& info) {
     }
 }
 
-NB_MODULE(rocketsim_cuda, m) {
+NB_MODULE(_rocketsim_cuda, m) {
     m.doc() = "RocketSim-CUDA: Ultra-parallel GPU physics simulation engine with zero-copy PyTorch/DLPack tensors";
 
     // Global Physics & Timing Constants

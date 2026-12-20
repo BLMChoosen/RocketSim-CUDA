@@ -181,7 +181,7 @@ if (-not $SkipBuild) {
     $configureArgs = @(
         "-B", "build",
         "-DCMAKE_BUILD_TYPE=$Config",
-        "-DROCKETSIM_CUDA_BUILD_TESTS=ON"
+        "-DROCKETSIM_BUILD_TESTS=ON"
     ) + $generatorArgs
 
     & cmake @configureArgs
@@ -266,9 +266,9 @@ if (-not $SkipPytest) {
     }
 
     # Verify native extension (.pyd) is compiled
-    $hasPyd = (Test-Path "build") -and ((Get-ChildItem -Path "build" -Filter "rocketsim_cuda*.pyd" -Recurse -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
+    $hasPyd = (Test-Path "build") -and ((Get-ChildItem -Path "build" -Filter "_rocketsim_cuda*.pyd" -Recurse -ErrorAction SilentlyContinue | Measure-Object).Count -gt 0)
     if (-not $hasPyd) {
-        Write-Error "[-] FATAL: rocketsim_cuda native extension (.pyd) not found in build/ directory. Aborting pytest."
+        Write-Error "[-] FATAL: _rocketsim_cuda native extension (.pyd) not found in build/ directory. Aborting pytest."
         exit 1
     }
 

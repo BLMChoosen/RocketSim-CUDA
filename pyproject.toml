@@ -7,6 +7,7 @@ name = "rocketsim-cuda"
 version = "0.1.8"
 description = "Ultra-parallel native C++/CUDA RocketSim physics engine with zero-copy PyTorch/DLPack tensors"
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.9"
 authors = [
     { name = "RocketSim-CUDA Team" }
@@ -20,10 +21,20 @@ classifiers = [
     "Environment :: GPU :: NVIDIA CUDA",
 ]
 
+[project.urls]
+Homepage = "https://github.com/BLMChoosen/RocketSim-CUDA"
+Repository = "https://github.com/BLMChoosen/RocketSim-CUDA"
+Issues = "https://github.com/BLMChoosen/RocketSim-CUDA/issues"
+
+[project.optional-dependencies]
+torch = ["torch>=2.0"]
+test = ["pytest>=7.0"]
+
 [tool.scikit-build]
 cmake.version = ">=3.24"
 ninja.version = ">=1.11"
 build-dir = "build/{wheel_tag}"
+wheel.packages = ["python/rocketsim_cuda"]
 
 [tool.scikit-build.cmake.define]
-CMAKE_CUDA_ARCHITECTURES = "80;86;89;90"
+ROCKETSIM_BUILD_TESTS = "OFF"
