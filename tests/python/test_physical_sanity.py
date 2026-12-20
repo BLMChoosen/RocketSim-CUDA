@@ -12,14 +12,8 @@ import sys
 import os
 import math
 
-# Ensure project bindings are in path
-for d in ["src/bindings", "build", "python"]:
-    p = os.path.abspath(d)
-    if p not in sys.path:
-        sys.path.insert(0, p)
-
 import rocketsim_cuda
-from gym_env import RocketSimBatchedEnv
+from rocketsim_cuda import RocketSimBatchedEnv
 
 
 def test_idle_rest_height():

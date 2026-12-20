@@ -15,16 +15,8 @@ import os
 import sys
 import pytest
 
-# Ensure build directory and bindings directory are in sys.path
-build_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "build"))
-src_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src", "bindings"))
-python_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "python"))
-for d in [build_dir, src_dir, python_dir]:
-    if d not in sys.path:
-        sys.path.insert(0, d)
-
 import rocketsim_cuda
-from gym_env import RocketSimBatchedEnv, BallPredTracker
+from rocketsim_cuda import RocketSimBatchedEnv, BallPredTracker
 
 try:
     import torch

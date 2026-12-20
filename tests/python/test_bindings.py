@@ -7,11 +7,6 @@ import sys
 import os
 import pytest
 
-# Ensure build output directory is in sys.path
-build_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "build"))
-if build_dir not in sys.path:
-    sys.path.insert(0, build_dir)
-
 import rocketsim_cuda
 
 

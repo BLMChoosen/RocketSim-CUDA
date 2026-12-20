@@ -15,15 +15,8 @@ import os
 import time
 import math
 
-# Ensure project bindings and build directory are in sys.path
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-for d in ["src/bindings", "build", "python"]:
-    path = os.path.join(project_root, d)
-    if path not in sys.path:
-        sys.path.insert(0, path)
-
 import rocketsim_cuda
-from gym_env import RocketSimBatchedEnv
+from rocketsim_cuda import RocketSimBatchedEnv
 
 
 def run_negative_control():
