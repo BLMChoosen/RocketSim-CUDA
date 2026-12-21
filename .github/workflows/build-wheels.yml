@@ -42,6 +42,20 @@ jobs:
           CUDAARCHS: "75;80;86;89;90;120"
         run: pip wheel . --no-deps --no-build-isolation --wheel-dir dist/
 
+      - name: Repair Linux wheel tag for PyPI (manylinux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python -m pip install auditwheel patchelf
+          auditwheel repair dist/rocketsim_cuda-*.whl \
+            --plat manylinux_2_35_x86_64 \
+            --exclude 'libcudart.so*' \
+            --exclude 'libcuda.so*' \
+            -w dist-repaired/
+          rm -f dist/rocketsim_cuda-*.whl
+          mv dist-repaired/*.whl dist/
+          rmdir dist-repaired
+
       - name: Verify wheel contents
         shell: bash
         run: |
