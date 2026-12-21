@@ -26,6 +26,15 @@ struct SdfTestResult {
     float dist_goal;
     Vec3 normal_goal;
 
+    float dist_goal_mouth;
+    Vec3 normal_goal_mouth;
+
+    float dist_goalpost;
+    Vec3 normal_goalpost;
+
+    float dist_crossbar;
+    Vec3 normal_crossbar;
+
     bool ray_hit_floor;
     float ray_dist_floor;
     Vec3 ray_normal_floor;
@@ -65,6 +74,15 @@ __global__ void TestSdfKernel(SdfTestResult* result) {
 
     // 6. Goal cavity test (0, 5500, 300)
     arena_sdf_and_normal(Vec3(0.0f, 5500.0f, 300.0f), result->dist_goal, result->normal_goal);
+
+    // 6b. Goal mouth approach test (0, 5050, 200) -> open mouth, floor is closest (dist = 200, nz = +1)
+    arena_sdf_and_normal(Vec3(0.0f, 5050.0f, 200.0f), result->dist_goal_mouth, result->normal_goal_mouth);
+
+    // 6c. Goalpost rim approach test (850, 5070, 200) -> closest to (892.8, 5120)
+    arena_sdf_and_normal(Vec3(850.0f, 5070.0f, 200.0f), result->dist_goalpost, result->normal_goalpost);
+
+    // 6d. Crossbar rim approach test (0, 5070, 600) -> closest to (y=5120, z=642.7)
+    arena_sdf_and_normal(Vec3(0.0f, 5070.0f, 600.0f), result->dist_crossbar, result->normal_crossbar);
 
     // 7. Raycast straight down to flat floor
     result->ray_hit_floor = raycast_arena_sdf(
@@ -158,6 +176,28 @@ int main() {
     std::cout << "  Goal (0, 5500, 300): dist = " << h_res.dist_goal 
               << ", normal = (" << h_res.normal_goal.x << ", " << h_res.normal_goal.y << ", " << h_res.normal_goal.z << ")\n";
     assert(h_res.dist_goal > 0.0f);
+
+    // 6b. Verify Goal Mouth Approach (no invisible back wall)
+    std::cout << "  Goal Mouth (0, 5050, 200): dist = " << h_res.dist_goal_mouth
+              << ", normal = (" << h_res.normal_goal_mouth.x << ", " << h_res.normal_goal_mouth.y << ", " << h_res.normal_goal_mouth.z << ")\n";
+    assert(std::fabs(h_res.dist_goal_mouth - 200.0f) < 1e-3f);
+    assert(std::fabs(h_res.normal_goal_mouth.z - 1.0f) < 1e-4f);
+
+    // 6c. Verify Goalpost Rim Approach
+    const float expected_post_dist = std::sqrt((892.8f - 850.0f) * (892.8f - 850.0f) + 50.0f * 50.0f);
+    std::cout << "  Goalpost Rim (850, 5070, 200): dist = " << h_res.dist_goalpost
+              << ", normal = (" << h_res.normal_goalpost.x << ", " << h_res.normal_goalpost.y << ", " << h_res.normal_goalpost.z << ")\n";
+    assert(std::fabs(h_res.dist_goalpost - expected_post_dist) < 1e-3f);
+    assert(h_res.normal_goalpost.x < -0.5f && h_res.normal_goalpost.y < -0.5f);
+    assert(std::fabs(h_res.normal_goalpost.z) < 1e-4f);
+
+    // 6d. Verify Crossbar Rim Approach
+    const float expected_bar_dist = std::sqrt(50.0f * 50.0f + (642.7f - 600.0f) * (642.7f - 600.0f));
+    std::cout << "  Crossbar Rim (0, 5070, 600): dist = " << h_res.dist_crossbar
+              << ", normal = (" << h_res.normal_crossbar.x << ", " << h_res.normal_crossbar.y << ", " << h_res.normal_crossbar.z << ")\n";
+    assert(std::fabs(h_res.dist_crossbar - expected_bar_dist) < 1e-3f);
+    assert(std::fabs(h_res.normal_crossbar.x) < 1e-4f);
+    assert(h_res.normal_crossbar.y < -0.5f && h_res.normal_crossbar.z < -0.5f);
 
     // 7. Verify Raycast to Floor
     std::cout << "  Raycast Floor: hit = " << h_res.ray_hit_floor << ", dist = " << h_res.ray_dist_floor << "\n";

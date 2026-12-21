@@ -5,7 +5,7 @@ RocketSim-CUDA: Ultra-parallel native C++/CUDA RocketSim physics engine with zer
 import os
 import sys
 
-__version__ = "0.1.9"
+__version__ = "0.1.10"
 
 if sys.platform == "win32":
     _cuda_candidates = [

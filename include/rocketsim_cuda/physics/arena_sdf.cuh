@@ -98,7 +98,45 @@ __device__ __forceinline__ void arena_sdf_and_normal(
         return;
     }
 
-    // 2. Goalpost / Crossbar External Corner Proximity
+    // 2. Goal Mouth Opening Approach (y_abs < 5120, x_abs <= 892.8, z <= 642.7)
+    // Inside the field but aligned with the goal opening: the back wall at y = 5120 is open,
+    // so the nearest solid surfaces are the flat floor (z = 0), the vertical goalpost rim
+    // at (892.8, 5120), or the horizontal crossbar rim at (y = 5120, z = 642.7).
+    // (Side walls >= 3203 UU, chamfer >= 1450 UU, ceiling >= 1405 UU, goal back >= 880 UU
+    // are all strictly farther than d_floor <= 642.7 UU.)
+    if (y_abs < SDF_ARENA_EXTENT_Y && x_abs <= SDF_GOAL_HALF_WIDTH && z <= SDF_GOAL_HEIGHT) {
+        float dx = SDF_GOAL_HALF_WIDTH - x_abs;
+        float dy = SDF_ARENA_EXTENT_Y - y_abs;
+        float dz = SDF_GOAL_HEIGHT - z;
+
+        float d_floor = z;
+        float d_post  = sqrtf(dx * dx + dy * dy);
+        float d_bar   = sqrtf(dy * dy + dz * dz);
+
+        if (d_floor <= d_post && d_floor <= d_bar) {
+            out_dist = d_floor;
+            out_normal = Vec3(0.0f, 0.0f, 1.0f);
+        } else if (d_post <= d_bar) {
+            out_dist = d_post;
+            if (d_post > 1e-6f) {
+                float inv = 1.0f / d_post;
+                out_normal = Vec3(-sx * dx * inv, -sy * dy * inv, 0.0f);
+            } else {
+                out_normal = Vec3(-sx * SDF_INV_SQRT2, -sy * SDF_INV_SQRT2, 0.0f);
+            }
+        } else {
+            out_dist = d_bar;
+            if (d_bar > 1e-6f) {
+                float inv = 1.0f / d_bar;
+                out_normal = Vec3(0.0f, -sy * dy * inv, -dz * inv);
+            } else {
+                out_normal = Vec3(0.0f, -sy * SDF_INV_SQRT2, -SDF_INV_SQRT2);
+            }
+        }
+        return;
+    }
+
+    // 3. Goalpost / Crossbar External Corner Proximity
     if (y_abs > SDF_ARENA_EXTENT_Y) {
         if (x_abs > SDF_GOAL_HALF_WIDTH && z <= SDF_GOAL_HEIGHT) {
             // Vertical Goalpost Rim at (892.8, 5120)
@@ -121,7 +159,7 @@ __device__ __forceinline__ void arena_sdf_and_normal(
         }
     }
 
-    // 3. 2D Wall Distance and Normal in First Quadrant
+    // 4. 2D Wall Distance and Normal in First Quadrant
     float nx_quad = 0.0f;
     float ny_quad = 0.0f;
     float d_wall = arena_sdf_2d_wall(x_abs, y_abs, &nx_quad, &ny_quad);

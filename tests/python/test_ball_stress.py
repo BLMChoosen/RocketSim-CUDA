@@ -331,10 +331,9 @@ def test_ball_massive_monte_carlo_stress():
 
 def test_ball_goal_entrance_audit():
     """
-    Audits the ball behavior when approaching the goal mouth from inside the field:
-    Ball spawned at (0, 4800, 200) moving at +2000 UU/s along Y.
-    Reveals that arena_sdf_2d_wall enforces a solid back wall at Y=5120 even within
-    the goal width |X| <= 892.8, preventing the ball from entering the net naturally.
+    Verifies that a ball approaching the goal mouth from inside the field
+    (0, 4800, 200) moving at +2000 UU/s along Y passes cleanly into the goal
+    cavity (Y > 5215.5) and triggers a goal instead of bouncing off an invisible wall.
     """
     env = RocketSimBatchedEnv(num_envs=1, cars_per_env=1, tick_skip=1, use_torch=False)
     env.reset()
@@ -349,23 +348,56 @@ def test_ball_goal_entrance_audit():
 
     actions = rocketsim_cuda.zeros([1, 8], dtype="float32")
 
-    bounced = False
     max_y_reached = 4800.0
+    scored = False
     for tick in range(60):
         env.step(actions)
         py = float(ball[0, 1])
-        vy = float(ball[0, 4])
         if py > max_y_reached:
             max_y_reached = py
-        if vy < 0.0:
-            bounced = True
+        if py > 5215.5:
+            scored = True
             break
 
     env.close()
 
-    # The ball bounces off the back wall at Y ~ 5028.75 (5120 - BALL_RADIUS)
-    # instead of passing through into the goal cavity (Y in [5120, 6000]).
-    assert bounced, "Ball did not bounce!"
-    assert max_y_reached < 5120.0, (
-        f"Ball penetrated into goal cavity: maxY={max_y_reached:.2f}"
+    assert scored, f"Ball failed to enter goal cavity and score: maxY={max_y_reached:.2f}"
+    assert max_y_reached > 5215.5, (
+        f"Ball did not cross goal score threshold: maxY={max_y_reached:.2f}"
     )
+
+
+def test_ball_goalpost_and_crossbar_ricochet():
+    """
+    Verifies that a ball aimed at the goalpost (x=892.8, y=5120) or crossbar
+    (y=5120, z=642.7) collides with the rim and deflects realistically instead
+    of tunneling through.
+    """
+    env = RocketSimBatchedEnv(num_envs=2, cars_per_env=1, tick_skip=1, use_torch=False)
+    env.reset()
+    ball = env.get_ball_observations()
+    car = env.get_car_observations()
+    for e in range(2):
+        car[e, 0, 0] = -3800.0; car[e, 0, 1] = -4800.0; car[e, 0, 2] = 17.03
+
+    # Env 0: aim straight at right goalpost (x=885, y=4900, z=200) -> should deflect in -X and/or -Y
+    ball[0, 0] = 885.0; ball[0, 1] = 4900.0; ball[0, 2] = 200.0
+    ball[0, 3] = 0.0;   ball[0, 4] = 2000.0; ball[0, 5] = 0.0
+
+    # Env 1: aim straight at crossbar (x=0, y=4900, z=635) -> should deflect in -Z and/or -Y
+    ball[1, 0] = 0.0;   ball[1, 1] = 4900.0; ball[1, 2] = 635.0
+    ball[1, 3] = 0.0;   ball[1, 4] = 2000.0; ball[1, 5] = 0.0
+
+    actions = rocketsim_cuda.zeros([2, 8], dtype="float32")
+    post_deflected = False
+    bar_deflected = False
+    for _ in range(30):
+        env.step(actions)
+        if float(ball[0, 3]) < -50.0 or float(ball[0, 4]) < 0.0:
+            post_deflected = True
+        if float(ball[1, 5]) < -50.0 or float(ball[1, 4]) < 0.0:
+            bar_deflected = True
+
+    env.close()
+    assert post_deflected, "Ball aimed at goalpost did not deflect!"
+    assert bar_deflected, "Ball aimed at crossbar did not deflect!"
